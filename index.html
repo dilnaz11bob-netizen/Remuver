@@ -281,9 +281,9 @@
   <section id="screen-welcome" class="screen active">
     <div id="welcomeDropZone" class="drop-hero">
       <div class="plus-circle">+</div>
-      <h1>Аккуратное удаление фона</h1>
+      <h1>Удаление фона и доводка краёв</h1>
       <p>
-        Загрузите фото — фон уберётся автоматически. Оставшиеся кусочки вокруг краёв можно быстро подчистить ластиком или сжать край маски.
+        Загрузите изображение, при необходимости обрежьте лишний текст снизу, удалите фон и подчистите мелкие детали ластиком или кистью.
       </p>
       <div class="hero-buttons">
         <button id="btnWelcomeUpload" class="primary" style="padding: 11px 18px;">+ Добавить изображение</button>
@@ -339,15 +339,15 @@
 
       <div id="tab-edges" class="tab-panel active">
         <div class="section-box">
-          <div class="section-title">Удаление и чистка краёв</div>
+          <div class="section-title">Удаление и кадрирование</div>
           <button id="btnRunAutoBg" class="primary">Убрать фон автоматически</button>
           <div class="grid-2">
+            <button id="btnCropBottom25">Обрезать низ 25%</button>
             <button id="btnShrinkEdge">Сжать край</button>
-            <button id="btnFloodTrimBg">По краям кадра</button>
           </div>
           <div class="control-row">
-            <div class="control-head"><span>Смягчение края</span><span id="valMaskBlur">0.5px</span></div>
-            <input id="rngMaskBlur" type="range" min="0" max="6" step="0.5" value="0.5" />
+            <div class="control-head"><span>Смягчение края</span><span id="valMaskBlur">0px</span></div>
+            <input id="rngMaskBlur" type="range" min="0" max="5" step="0.5" value="0" />
           </div>
         </div>
 
@@ -360,12 +360,12 @@
             <button id="btnClearMaskEdit">Сброс маски</button>
           </div>
           <div class="control-row">
-            <div class="control-head"><span>Размер кисти</span><span id="valBrushSize">22px</span></div>
-            <input id="rngBrushSize" type="range" min="4" max="120" step="1" value="22" />
+            <div class="control-head"><span>Размер кисти</span><span id="valBrushSize">18px</span></div>
+            <input id="rngBrushSize" type="range" min="3" max="120" step="1" value="18" />
           </div>
           <div class="control-row">
-            <div class="control-head"><span>Мягкость кисти</span><span id="valBrushSoft">30%</span></div>
-            <input id="rngBrushSoft" type="range" min="0" max="100" step="5" value="30" />
+            <div class="control-head"><span>Мягкость кисти</span><span id="valBrushSoft">20%</span></div>
+            <input id="rngBrushSoft" type="range" min="0" max="100" step="5" value="20" />
           </div>
         </div>
       </div>
@@ -472,7 +472,7 @@
 
   <script type="module">
     let removeBackgroundFn = null;
-    const STORAGE_KEY = "clearedge_studio_library_v3";
+    const STORAGE_KEY = "clearedge_studio_library_v4";
 
     const state = {
       screen: "welcome",
@@ -490,9 +490,9 @@
       bgColor: "#ffffff",
       bgCustomImg: null,
       bgBlur: 8,
-      maskBlur: 0.5,
-      brushSize: 22,
-      brushSoft: 30,
+      maskBlur: 0,
+      brushSize: 18,
+      brushSoft: 20,
       posX: 0,
       posY: 0,
       scale: 1,
@@ -740,26 +740,61 @@
             mData.data[i] = 255;
             mData.data[i + 1] = 255;
             mData.data[i + 2] = 255;
-            mData.data[i + 3] = a > 18 ? a : 0;
+            mData.data[i + 3] = a > 24 ? a : 0;
           }
           maskCtx.putImageData(mData, 0, 0);
           baseMaskCtx.clearRect(0, 0, w, h);
           baseMaskCtx.drawImage(state.maskCanvas, 0, 0);
           URL.revokeObjectURL(outUrl);
           render();
-          setStatus("Фон удалён. Лишнее по краям можно стереть ластиком", "ok");
+          setStatus("Фон удалён. Мелкие детали можно дочистить ластиком", "ok");
         };
         outImg.src = outUrl;
       } catch (err) {
         console.error(err);
-        setStatus("ИИ-модель не загрузилась — используйте ластик или «По краям кадра»", "err", 5000);
+        setStatus("ИИ-модель не загрузилась — используйте обрезку или ластик", "err", 5000);
       } finally {
         state.isProcessing = false;
         $("btnRunAutoBg").disabled = false;
       }
     }
 
-    // Shrink mask slightly along alpha boundary to trim thin halos
+    $("btnCropBottom25").addEventListener("click", () => {
+      if (!state.originalImg) return;
+      const newH = Math.max(50, Math.round(state.originalImg.height * 0.75));
+      const w = state.originalImg.width;
+      const croppedC = document.createElement("canvas");
+      croppedC.width = w;
+      croppedC.height = newH;
+      croppedC.getContext("2d").drawImage(state.originalImg, 0, 0, w, newH, 0, 0, w, newH);
+
+      const croppedMask = document.createElement("canvas");
+      croppedMask.width = w;
+      croppedMask.height = newH;
+      croppedMask.getContext("2d").drawImage(state.maskCanvas, 0, 0, w, newH, 0, 0, w, newH);
+
+      const nextImg = new Image();
+      nextImg.onload = () => {
+        state.originalImg = nextImg;
+        canvas.width = w;
+        canvas.height = newH;
+        state.maskCanvas.width = w;
+        state.maskCanvas.height = newH;
+        state.baseMaskCanvas.width = w;
+        state.baseMaskCanvas.height = newH;
+        maskCtx.clearRect(0, 0, w, newH);
+        maskCtx.drawImage(croppedMask, 0, 0);
+        baseMaskCtx.clearRect(0, 0, w, newH);
+        baseMaskCtx.drawImage(croppedMask, 0, 0);
+        state.undoStack = [];
+        state.redoStack = [];
+        fitToScreen();
+        render();
+        setStatus("Нижняя часть кадра обрезана", "ok");
+      };
+      nextImg.src = croppedC.toDataURL("image/png");
+    });
+
     $("btnShrinkEdge").addEventListener("click", () => {
       if (!state.originalImg) return;
       pushUndo();
@@ -787,63 +822,6 @@
       maskCtx.putImageData(img, 0, 0);
       render();
       setStatus("Край слегка поджат", "ok");
-    });
-
-    $("btnFloodTrimBg").addEventListener("click", () => {
-      if (!state.originalImg) return;
-      pushUndo();
-      const w = canvas.width, h = canvas.height;
-      const sc = document.createElement("canvas");
-      sc.width = w; sc.height = h;
-      const sctx = sc.getContext("2d");
-      sctx.drawImage(state.originalImg, 0, 0, w, h);
-      const px = sctx.getImageData(0, 0, w, h).data;
-      const mImg = maskCtx.getImageData(0, 0, w, h);
-      const mPx = mImg.data;
-
-      const idx = (x, y) => (y * w + x) * 4;
-      const corners = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
-      const bgSample = corners.map(([x, y]) => {
-        const i = idx(x, y);
-        return [px[i], px[i + 1], px[i + 2]];
-      });
-
-      const visited = new Uint8Array(w * h);
-      const queue = [];
-      const tol = 32;
-
-      function matchesBg(x, y) {
-        const i = idx(x, y);
-        return bgSample.some(([br, bg, bb]) =>
-          Math.abs(px[i] - br) + Math.abs(px[i + 1] - bg) + Math.abs(px[i + 2] - bb) < tol * 3
-        );
-      }
-
-      for (const [x, y] of corners) {
-        if (matchesBg(x, y)) {
-          queue.push(x, y);
-          visited[y * w + x] = 1;
-        }
-      }
-
-      let head = 0;
-      while (head < queue.length) {
-        const cx = queue[head++], cy = queue[head++];
-        mPx[(cy * w + cx) * 4 + 3] = 0;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = cx + dx, ny = cy + dy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          const pos = ny * w + nx;
-          if (!visited[pos] && matchesBg(nx, ny)) {
-            visited[pos] = 1;
-            queue.push(nx, ny);
-          }
-        }
-      }
-
-      maskCtx.putImageData(mImg, 0, 0);
-      render();
-      setStatus("Однотонный край убран", "ok");
     });
 
     $("btnRunAutoBg").addEventListener("click", runAiBackgroundRemoval);
