@@ -5,32 +5,32 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.REMOVE_BG_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: "Не задан REMOVE_BG_API_KEY в переменных окружения Vercel" });
+    return res.status(500).json({ error: "Не задан REMOVE_BG_API_KEY" });
   }
 
   try {
     const { imageBase64 } = req.body || {};
     if (!imageBase64) {
-      return res.status(400).json({ error: "Не передано изображение" });
+      return res.status(400).json({ error: "Нет изображения" });
     }
 
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
     const binary = Buffer.from(cleanBase64, "base64");
+
     const formData = new FormData();
     formData.append("image_file", new Blob([binary], { type: "image/png" }), "input.png");
-    formData.append("size", "auto");
 
-    const response = await fetch("https://api.remove.bg/v1.0/removebg", {
+    const response = await fetch("https://api.removal.ai/3.0/remove", {
       method: "POST",
       headers: {
-        "X-Api-Key": apiKey
+        "Rm-Token": apiKey
       },
       body: formData
     });
 
     if (!response.ok) {
       const errText = await response.text();
-      return res.status(response.status).json({ error: `Ошибка API: ${errText}` });
+      return res.status(response.status).json({ error: errText });
     }
 
     const arrayBuffer = await response.arrayBuffer();
