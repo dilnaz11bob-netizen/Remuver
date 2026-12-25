@@ -126,7 +126,7 @@
     }
 
     .drop-hero h1 { font-size: 22px; margin-bottom: 8px; }
-    .drop-hero p { color: var(--text-muted); font-size: 14px; max-width: 480px; margin: 0 auto 22px; line-height: 1.5; }
+    .drop-hero p { color: var(--text-muted); font-size: 14px; max-width: 500px; margin: 0 auto 22px; line-height: 1.5; }
     .hero-buttons { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 
     #screen-library {
@@ -272,7 +272,8 @@
     </nav>
 
     <div class="topbar-actions">
-      <button id="btnAddPhotoTop" class="primary">+ Добавить фото</button>
+      <button id="btnAddPhotoTop" class="primary">+ Выбрать фото</button>
+      <button id="btnRunAutoBgTop" class="primary">Удалить фон</button>
       <button id="btnSaveLibrary">Сохранить</button>
       <button id="btnOpenExport">Экспорт</button>
     </div>
@@ -281,12 +282,12 @@
   <section id="screen-welcome" class="screen active">
     <div id="welcomeDropZone" class="drop-hero">
       <div class="plus-circle">+</div>
-      <h1>Удаление фона и доводка краёв</h1>
+      <h1>Выберите фото для удаления фона</h1>
       <p>
-        Загрузите изображение, при необходимости обрежьте лишний текст снизу, удалите фон и подчистите мелкие детали ластиком или кистью.
+        Выберите фото с устройства — оно откроется в редакторе и задний фон начнёт удаляться у выбранного снимка.
       </p>
       <div class="hero-buttons">
-        <button id="btnWelcomeUpload" class="primary" style="padding: 11px 18px;">+ Добавить изображение</button>
+        <button id="btnWelcomeUpload" class="primary" style="padding: 11px 18px;">+ Выбрать фото</button>
         <button id="btnWelcomeLibrary" style="padding: 11px 16px;">Библиотека</button>
       </div>
     </div>
@@ -295,7 +296,7 @@
   <section id="screen-library" class="screen">
     <div class="library-top">
       <h2>Сохранённые работы</h2>
-      <button id="btnLibraryNew" class="primary">+ Новое фото</button>
+      <button id="btnLibraryNew" class="primary">+ Выбрать фото</button>
     </div>
     <div id="libraryGrid" class="library-grid"></div>
   </section>
@@ -339,8 +340,8 @@
 
       <div id="tab-edges" class="tab-panel active">
         <div class="section-box">
-          <div class="section-title">Удаление и кадрирование</div>
-          <button id="btnRunAutoBg" class="primary">Убрать фон автоматически</button>
+          <div class="section-title">Удаление фона и кадрирование</div>
+          <button id="btnRunAutoBg" class="primary">Удалить фон</button>
           <div class="grid-2">
             <button id="btnCropBottom25">Обрезать низ 25%</button>
             <button id="btnShrinkEdge">Сжать край</button>
@@ -444,7 +445,7 @@
   </section>
 
   <div id="brushCursor" class="brush-cursor"></div>
-  <button id="fabPlus" class="primary fab-plus" title="Добавить фото">+</button>
+  <button id="fabPlus" class="primary fab-plus" title="Выбрать фото">+</button>
   <input id="mainFileInput" type="file" accept="image/*" hidden />
 
   <div id="statusBanner" class="status-banner">
@@ -471,8 +472,8 @@
   </div>
 
   <script type="module">
-    let removeBackgroundFn = null;
-    const STORAGE_KEY = "clearedge_studio_library_v4";
+    let localRemoveBackgroundFn = null;
+    const STORAGE_KEY = "clearedge_studio_library_v6";
 
     const state = {
       screen: "welcome",
@@ -518,6 +519,11 @@
     const maskCtx = state.maskCanvas.getContext("2d");
     const baseMaskCtx = state.baseMaskCanvas.getContext("2d");
     const cursorEl = $("brushCursor");
+
+    function setBgButtonsDisabled(disabled) {
+      $("btnRunAutoBg").disabled = disabled;
+      $("btnRunAutoBgTop").disabled = disabled;
+    }
 
     function setStatus(text, type = "info", ms = 3500) {
       const b = $("statusBanner");
@@ -615,7 +621,7 @@
     }
 
     $("btnSaveLibrary").addEventListener("click", () => {
-      if (!state.originalImg) { setStatus("Сначала добавьте фото", "err"); return; }
+      if (!state.originalImg) { setStatus("Сначала выберите фото", "err"); return; }
       const list = loadLibrary();
       list.push({
         id: String(Date.now()),
@@ -705,57 +711,94 @@
       reader.readAsDataURL(file);
     }
 
-    async function runAiBackgroundRemoval() {
-      if (!state.originalImg || state.isProcessing) return;
-      state.isProcessing = true;
-      $("btnRunAutoBg").disabled = true;
-      setStatus("Удаляю фон...", "info", 0);
+    function applyResultImageToMask(outImg) {
+      const w = state.maskCanvas.width, h = state.maskCanvas.height;
+      const mc = document.createElement("canvas");
+      mc.width = w; mc.height = h;
+      mc.getContext("2d").drawImage(outImg, 0, 0, w, h);
 
-      try {
-        if (!removeBackgroundFn) {
-          const mod = await import("https://esm.sh/@imgly/background-removal");
-          removeBackgroundFn = mod.removeBackground;
-        }
-        const srcBlob = await new Promise((res) => {
-          const tc = document.createElement("canvas");
-          tc.width = state.originalImg.width;
-          tc.height = state.originalImg.height;
-          tc.getContext("2d").drawImage(state.originalImg, 0, 0);
-          tc.toBlob(res, "image/png");
-        });
+      const srcData = mc.getContext("2d").getImageData(0, 0, w, h).data;
+      const mData = maskCtx.createImageData(w, h);
+      for (let i = 0; i < srcData.length; i += 4) {
+        const a = srcData[i + 3];
+        mData.data[i] = 255;
+        mData.data[i + 1] = 255;
+        mData.data[i + 2] = 255;
+        mData.data[i + 3] = a > 16 ? a : 0;
+      }
+      maskCtx.putImageData(mData, 0, 0);
+      baseMaskCtx.clearRect(0, 0, w, h);
+      baseMaskCtx.drawImage(state.maskCanvas, 0, 0);
+      render();
+    }
 
-        const outBlob = await removeBackgroundFn(srcBlob);
-        const outUrl = URL.createObjectURL(outBlob);
+    async function runLocalFallback(srcBlob) {
+      if (!localRemoveBackgroundFn) {
+        const mod = await import("https://esm.sh/@imgly/background-removal");
+        localRemoveBackgroundFn = mod.removeBackground;
+      }
+      const outBlob = await localRemoveBackgroundFn(srcBlob);
+      const outUrl = URL.createObjectURL(outBlob);
+      await new Promise((resolve, reject) => {
         const outImg = new Image();
         outImg.onload = () => {
-          const w = state.maskCanvas.width, h = state.maskCanvas.height;
-          const tc = document.createElement("canvas");
-          tc.width = w; tc.height = h;
-          tc.getContext("2d").drawImage(outImg, 0, 0, w, h);
-
-          const srcData = tc.getContext("2d").getImageData(0, 0, w, h).data;
-          const mData = maskCtx.createImageData(w, h);
-          for (let i = 0; i < srcData.length; i += 4) {
-            const a = srcData[i + 3];
-            mData.data[i] = 255;
-            mData.data[i + 1] = 255;
-            mData.data[i + 2] = 255;
-            mData.data[i + 3] = a > 24 ? a : 0;
-          }
-          maskCtx.putImageData(mData, 0, 0);
-          baseMaskCtx.clearRect(0, 0, w, h);
-          baseMaskCtx.drawImage(state.maskCanvas, 0, 0);
+          applyResultImageToMask(outImg);
           URL.revokeObjectURL(outUrl);
-          render();
-          setStatus("Фон удалён. Мелкие детали можно дочистить ластиком", "ok");
+          resolve();
         };
+        outImg.onerror = reject;
         outImg.src = outUrl;
+      });
+    }
+
+    async function runAiBackgroundRemoval() {
+      if (!state.originalImg) {
+        setStatus("Сначала выберите фото", "err");
+        return;
+      }
+      if (state.isProcessing) return;
+      state.isProcessing = true;
+      setBgButtonsDisabled(true);
+      setStatus("Удаляю фон у выбранного фото...", "info", 0);
+
+      try {
+        const tc = document.createElement("canvas");
+        tc.width = state.originalImg.width;
+        tc.height = state.originalImg.height;
+        tc.getContext("2d").drawImage(state.originalImg, 0, 0);
+        const imageBase64 = tc.toDataURL("image/png");
+
+        const resp = await fetch("/api/remove-bg", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64 })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.imageDataUrl) {
+          await new Promise((resolve, reject) => {
+            const outImg = new Image();
+            outImg.onload = () => {
+              applyResultImageToMask(outImg);
+              resolve();
+            };
+            outImg.onerror = reject;
+            outImg.src = data.imageDataUrl;
+          });
+          setStatus("Задний фон удалён", "ok");
+          return;
+        }
+
+        setStatus("Удаляю фон в браузере...", "info", 0);
+        const srcBlob = await new Promise((res) => tc.toBlob(res, "image/png"));
+        await runLocalFallback(srcBlob);
+        setStatus("Задний фон удалён", "ok");
       } catch (err) {
         console.error(err);
-        setStatus("ИИ-модель не загрузилась — используйте обрезку или ластик", "err", 5000);
+        setStatus(err.message || "Не удалось удалить фон", "err", 5000);
       } finally {
         state.isProcessing = false;
-        $("btnRunAutoBg").disabled = false;
+        setBgButtonsDisabled(false);
       }
     }
 
@@ -825,6 +868,7 @@
     });
 
     $("btnRunAutoBg").addEventListener("click", runAiBackgroundRemoval);
+    $("btnRunAutoBgTop").addEventListener("click", runAiBackgroundRemoval);
 
     function buildCutoutCanvas() {
       const w = canvas.width, h = canvas.height;
@@ -1136,7 +1180,7 @@
     });
 
     $("btnOpenExport").addEventListener("click", () => {
-      if (!state.originalImg) { setStatus("Сначала добавьте фото", "err"); return; }
+      if (!state.originalImg) { setStatus("Сначала выберите фото", "err"); return; }
       $("exportModal").classList.add("show");
     });
     $("btnCancelExport").addEventListener("click", () => $("exportModal").classList.remove("show"));
