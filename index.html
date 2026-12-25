@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearEdge Studio Pro — Удаление фона и композитинг</title>
+  <style>
+    :root {
+      --bg-app: #0d0f14;
+      --bg-panel: #151821;
+      --bg-panel-2: #1c202c;
+      --bg-hover: #242938;
+      --border: #2a3042;
+      --text: #eef1f7;
+      --text-muted: #98a2b8;
+      --accent: #6c8cff;
+      --accent-2: #4f73ff;
+      --accent-soft: rgba(108, 140, 255, 0.16);
+      --danger: #ff5c77;
+      --ok: #38d399;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-panel-2);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: #3c4560;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #b7c8ff;
+    }
+
+    button.danger-btn:hover:not(:disabled) {
+      border-color: var(--danger);
+      color: #ff9aa9;
+      background: rgba(255, 92, 119, 0.12);
+    }
+
+    /* Header */
+    header.topbar {
+      height: 58px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #6c8cff, #9f6cff);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-count {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex: 1;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Welcome Screen */
+    #screen-welcome {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      text-align: center;
+    }
+
+    .drop-hero {
+      width: 100%;
+      max-width: 680px;
+      background: var(--bg-panel);
+      border: 2px dashed var(--border);
+      border-radius: 20px;
+      padding: 44px 28px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .drop-hero.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .plus-circle {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #8a6cff);
+      color: #fff;
+      font-size: 40px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 18px;
+      box-shadow: 0 12px 30px rgba(108, 140, 255, 0.3);
+    }
+
+    .drop-hero h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .drop-hero p {
+      color: var(--text-muted);
+      font-size: 14px;
+      max-width: 500px;
+      margin: 0 auto 24px;
+      line-height: 1.5;
+    }
+
+    .hero-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Library Screen */
+    #screen-library {
+      flex-direction: column;
+      padding: 24px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 20px;
+    }
+
+    .library-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .library-top h2 {
+      font-size: 20px;
+    }
+
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    .work-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .work-thumb {
+      height: 165px;
+      background-image:
+        linear-gradient(45deg, #222634 25%, transparent 25%),
+        linear-gradient(-45deg, #222634 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #222634 75%),
+        linear-gradient(-45deg, transparent 75%, #222634 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #171a24;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .work-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .work-meta {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .work-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .work-date {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .work-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .work-actions button {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    .empty-library {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    /* Editor Screen */
+    #screen-editor {
+      flex: 1;
+      display: none;
+      min-height: calc(100vh - 58px);
+    }
+
+    #screen-editor.active {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+    }
+
+    @media (max-width: 960px) {
+      #screen-editor.active {
+        grid-template-columns: 1fr;
+      }
+      aside.inspector {
+        border-left: none !important;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      min-width: 0;
+    }
+
+    .canvas-toolbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .zoom-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 46px;
+      text-align: center;
+    }
+
+    .canvas-stage-wrap {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #151926, #0b0d12);
+    }
+
+    .canvas-box {
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
+      overflow: hidden;
+      background-image:
+        linear-gradient(45deg, #1f2433 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2433 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2433 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2433 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #141822;
+    }
+
+    .canvas-box.no-grid {
+      background-image: none;
+      background-color: transparent;
+    }
+
+    canvas#mainCanvas {
+      display: block;
+      max-width: none;
+      touch-action: none;
+    }
+
+    /* Status Overlay */
+    .status-banner {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: 92vw;
+    }
+
+    .status-banner.show {
+      display: flex;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--danger); }
+
+    /* Right Inspector */
+    aside.inspector {
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 58px);
+      overflow-y: auto;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg-panel);
+      z-index: 10;
+    }
+
+    .tab-btn {
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      padding: 12px 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      background: rgba(108, 140, 255, 0.06);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 14px;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .section-box {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .control-head span:last-child {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .bg-swatches {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .swatch {
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 0;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      max-width: 380px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal h3 {
+      font-size: 17px;
+    }
+
+    .modal select {
+      width: 100%;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Floating + button on editor/library */
+    .fab-plus {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      font-size: 26px;
+      line-height: 1;
+      padding: 0;
+      box-shadow: 0 12px 28px rgba(108, 140, 255, 0.35);
+      z-index: 25;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">CE</div>
+      <span>ClearEdge Studio Pro</span>
+    </div>
+
+    <nav class="nav-group">
+      <button id="navWelcome" class="active">Старт</button>
+      <button id="navEditor">Редактор</button>
+      <button id="navLibrary">
+        Библиотека <span id="libraryCount" class="badge-count">0</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btnAddPhotoTop" class="primary">+ Добавить фото</button>
+      <button id="btnSaveLibrary">Сохранить в библиотеку</button>
+      <button id="btnOpenExport">Экспорт</button>
+    </div>
+  </header>
+
+  <!-- 1. Welcome Screen -->
+  <section id="screen-welcome" class="screen active">
+    <div id="welcomeDropZone" class="drop-hero">
+      <div class="plus-circle">+</div>
+      <h1>Удалите фон и впишите фото в сцену</h1>
+      <p>
+        Загрузите фотографию — фон удалится прямо в браузере без ключей API. Затем доработайте края кистью, добавьте контактную тень, рефлекс и сохраните работу в библиотеку.
+      </p>
+      <div class="hero-buttons">
+        <button id="btnWelcomeUpload" class="primary" style="padding: 11px 18px; font-size: 14px;">
+          + Добавить изображение
+        </button>
+        <button id="btnWelcomeLibrary" style="padding: 11px 16px; font-size: 14px;">
+          Открыть библиотеку
+        </button>
+      </div>
+      <div class="hero-note">
+        Перетащите файл сюда или нажмите «+ Добавить изображение». Первый запуск модели может занять больше времени.
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Library Screen -->
+  <section id="screen-library" class="screen">
+    <div class="library-top">
+      <h2>Библиотека сохранённых работ</h2>
+      <div class="tool-group">
+        <button id="btnLibraryNew" class="primary">+ Новое фото</button>
+      </div>
+    </div>
+    <div id="libraryGrid" class="library-grid"></div>
+  </section>
+
+  <!-- 3. Editor Screen -->
+  <section id="screen-editor" class="screen">
+    <div class="workspace">
+      <div class="canvas-toolbar">
+        <div class="tool-group">
+          <button id="viewResult" class="active">Результат</button>
+          <button id="viewCompare">До / После (X)</button>
+          <button id="viewOriginal">Оригинал</button>
+        </div>
+
+        <div class="tool-group">
+          <button id="zoomOut">-</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button id="zoomIn">+</button>
+          <button id="zoomFit">По экрану</button>
+        </div>
+
+        <div class="tool-group">
+          <button id="btnUndo" title="Отменить">Undo</button>
+          <button id="btnRedo" title="Повторить">Redo</button>
+          <button id="btnResetTransform">Сброс позиции</button>
+        </div>
+      </div>
+
+      <div id="canvasStageWrap" class="canvas-stage-wrap">
+        <div id="canvasBox" class="canvas-box">
+          <canvas id="mainCanvas" width="900" height="600"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <aside class="inspector">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="edges">Края</button>
+        <button class="tab-btn" data-tab="bg">Фон</button>
+        <button class="tab-btn" data-tab="fx">Сцена и свет</button>
+      </div>
+
+      <!-- Tab: Edges -->
+      <div id="tab-edges" class="tab-panel active">
+        <div class="section-box">
+          <div class="section-title">Автоудаление фона</div>
+          <button id="btnRunAutoBg" class="primary">Запустить ИИ-удаление фона</button>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Смягчение маски</span>
+              <span id="valMaskBlur">1px</span>
+            </div>
+            <input id="rngMaskBlur" type="range" min="0" max="10" step="0.5" value="1" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Сдвиг края (сузить / расширить)</span>
+              <span id="valEdgeShift">0px</span>
+            </div>
+            <input id="rngEdgeShift" type="range" min="-12" max="12" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Ручная доработка краёв</div>
+          <div class="grid-2">
+            <button id="toolNone" class="active">Перемещение</button>
+            <button id="toolErase">Ластик (убрать)</button>
+            <button id="toolRestore">Кисть (вернуть)</button>
+            <button id="btnClearMaskEdit">Сбросить маску</button>
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Размер кисти</span>
+              <span id="valBrushSize">28px</span>
+            </div>
+            <input id="rngBrushSize" type="range" min="4" max="120" step="1" value="28" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Мягкость края кисти</span>
+              <span id="valBrushSoft">60%</span>
+            </div>
+            <input id="rngBrushSoft" type="range" min="0" max="100" step="5" value="60" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Background -->
+      <div id="tab-bg" class="tab-panel">
+        <div class="section-box">
+          <div class="section-title">Тип фона</div>
+          <div class="grid-2">
+            <button id="bgTransparent" class="active">Прозрачный</button>
+            <button id="bgBlurredOrig">Размытый оригинал</button>
+            <button id="bgSolid">Цвет</button>
+            <button id="bgCustomImg">Своё фото</button>
+          </div>
+          <input id="bgImageInput" type="file" accept="image/*" hidden />
+          <div class="bg-swatches">
+            <button class="swatch" data-color="#ffffff" style="background:#ffffff"></button>
+            <button class="swatch" data-color="#141822" style="background:#141822"></button>
+            <button class="swatch" data-color="#f3efe6" style="background:#f3efe6"></button>
+            <button class="swatch" data-color="#d8e6f3" style="background:#d8e6f3"></button>
+            <button class="swatch" data-color="#2b3a4a" style="background:#2b3a4a"></button>
+            <button class="swatch" data-color="#e7b98a" style="background:#e7b98a"></button>
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Размытие фона</span>
+              <span id="valBgBlur">8px</span>
+            </div>
+            <input id="rngBgBlur" type="range" min="0" max="40" step="1" value="8" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Compositing & Color -->
+      <div id="tab-fx" class="tab-panel">
+        <div class="section-box">
+          <div class="section-title">Положение объекта</div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Масштаб</span>
+              <span id="valScale">100%</span>
+            </div>
+            <input id="rngScale" type="range" min="20" max="220" step="1" value="100" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Поворот</span>
+              <span id="valRotate">0°</span>
+            </div>
+            <input id="rngRotate" type="range" min="-45" max="45" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Контактная тень и свет</div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Контактная тень</span>
+              <span id="valShadowOpacity">45%</span>
+            </div>
+            <input id="rngShadowOpacity" type="range" min="0" max="100" step="1" value="45" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Мягкость тени</span>
+              <span id="valShadowBlur">18px</span>
+            </div>
+            <input id="rngShadowBlur" type="range" min="0" max="60" step="1" value="18" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Световой рефлекс (Light Wrap)</span>
+              <span id="valLightWrap">20%</span>
+            </div>
+            <input id="rngLightWrap" type="range" min="0" max="100" step="1" value="20" />
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Цветокоррекция объекта</div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Теплота</span>
+              <span id="valTemp">0</span>
+            </div>
+            <input id="rngTemp" type="range" min="-50" max="50" step="1" value="0" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Яркость</span>
+              <span id="valBright">100%</span>
+            </div>
+            <input id="rngBright" type="range" min="60" max="140" step="1" value="100" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Контраст</span>
+              <span id="valContrast">100%</span>
+            </div>
+            <input id="rngContrast" type="range" min="60" max="140" step="1" value="100" />
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>Насыщенность</span>
+              <span id="valSat">100%</span>
+            </div>
+            <input id="rngSat" type="range" min="0" max="160" step="1" value="100" />
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Floating + button -->
+  <button id="fabPlus" class="primary fab-plus" title="Добавить новое фото">+</button>
+
+  <!-- Hidden main file input -->
+  <input id="mainFileInput" type="file" accept="image/*" hidden />
+
+  <!-- Status Banner -->
+  <div id="statusBanner" class="status-banner">
+    <span id="statusDot" class="dot"></span>
+    <span id="statusText">Готово</span>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Экспорт изображения</h3>
+      <label class="control-row">
+        <span class="control-head"><span>Формат файла</span></span>
+        <select id="exportFormat">
+          <option value="image/png">PNG (с прозрачным фоном)</option>
+          <option value="image/webp">WEBP</option>
+          <option value="image/jpeg">JPG</option>
+        </select>
+      </label>
+      <div class="modal-footer">
+        <button id="btnCancelExport">Отмена</button>
+        <button id="btnConfirmExport" class="primary">Скачать</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    let removeBackgroundFn = null;
+    try {
+      const mod = await import("https://esm.sh/@imgly/background-removal");
+      removeBackgroundFn = mod.removeBackground;
+    } catch (err) {
+      console.warn("Не удалось предзагрузить @imgly/background-removal:", err);
+    }
+
+    const STORAGE_KEY = "clearedge_studio_library_v1";
+
+    const state = {
+      screen: "welcome",
+      viewMode: "result", // result | compare | original
+      tool: "move", // move | erase | restore
+      zoom: 1,
+      compareX: 0.5,
+      fileName: "Без названия",
+      originalImg: null,
+      originalFile: null,
+      maskCanvas: document.createElement("canvas"),
+      baseMaskCanvas: document.createElement("canvas"),
+      undoStack: [],
+      redoStack: [],
+      bgMode: "transparent", // transparent | blurredOrig | solid | custom
+      bgColor: "#ffffff",
+      bgCustomImg: null,
+      bgBlur: 8,
+      maskBlur: 1,
+      edgeShift: 0,
+      brushSize: 28,
+      brushSoft: 60,
+      posX: 0,
+      posY: 0,
+      scale: 1,
+      rotate: 0,
+      shadowOpacity: 0.45,
+      shadowBlur: 18,
+      lightWrap: 0.2,
+      temp: 0,
+      bright: 100,
+      contrast: 100,
+      sat: 100,
+      isDraggingObj: false,
+      isPainting: false,
+      isScrubbingCompare: false,
+      dragStart: { x: 0, y: 0 },
+      objStart: { x: 0, y: 0 },
+      lastPoint: null,
+      isProcessing: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("mainCanvas");
+    const ctx = canvas.getContext("2d");
+    const maskCtx = state.maskCanvas.getContext("2d");
+    const baseMaskCtx = state.baseMaskCanvas.getContext("2d");
+
+    function setStatus(text, type = "info", autoHideMs = 3500) {
+      const banner = $("statusBanner");
+      const dot = $("statusDot");
+      $("statusText").textContent = text;
+      dot.className = "dot" + (type === "ok" ? " ok" : type === "err" ? " err" : "");
+      banner.classList.add("show");
+      clearTimeout(setStatus._t);
+      if (autoHideMs > 0) {
+        setStatus._t = setTimeout(() => banner.classList.remove("show"), autoHideMs);
+      }
+    }
+
+    function showScreen(name) {
+      state.screen = name;
+      $("screen-welcome").classList.toggle("active", name === "welcome");
+      $("screen-library").classList.toggle("active", name === "library");
+      $("screen-editor").classList.toggle("active", name === "editor");
+
+      $("navWelcome").classList.toggle("active", name === "welcome");
+      $("navEditor").classList.toggle("active", name === "editor");
+      $("navLibrary").classList.toggle("active", name === "library");
+
+      if (name === "library") renderLibrary();
+      if (name === "editor") {
+        applyZoom();
+        render();
+      }
+    }
+
+    // Library (localStorage)
+    function loadLibrary() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLibraryList(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch {
+        setStatus("Не удалось сохранить: переполнено хранилище браузера", "err");
+      }
+      updateLibraryCount();
+    }
+
+    function updateLibraryCount() {
+      $("libraryCount").textContent = String(loadLibrary().length);
+    }
+
+    function renderLibrary() {
+      const grid = $("libraryGrid");
+      const list = loadLibrary();
+      updateLibraryCount();
+
+      if (!list.length) {
+        grid.innerHTML = `
+          <div class="empty-library" style="grid-column: 1 / -1;">
+            Пока нет сохранённых работ. Загрузите фото и нажмите «Сохранить в библиотеку».
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = "";
+      list.slice().reverse().forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "work-card";
+        card.innerHTML = `
+          <div class="work-thumb"><img src="${item.preview}" alt="${item.title}" /></div>
+          <div class="work-meta">
+            <div>
+              <div class="work-title">${item.title}</div>
+              <div class="work-date">${item.date}</div>
+            </div>
+            <div class="work-actions">
+              <button data-act="open" data-id="${item.id}">Открыть</button>
+              <button data-act="dl" data-id="${item.id}">PNG</button>
+              <button class="danger-btn" data-act="del" data-id="${item.id}">Удалить</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          const act = btn.dataset.act;
+          const items = loadLibrary();
+          const target = items.find((x) => x.id === id);
+          if (!target) return;
+
+          if (act === "dl") {
+            const a = document.createElement("a");
+            a.href = target.preview;
+            a.download = `${target.title || "work"}.png`;
+            a.click();
+          } else if (act === "del") {
+            saveLibraryList(items.filter((x) => x.id !== id));
+            renderLibrary();
+            setStatus("Работа удалена из библиотеки", "ok");
+          } else if (act === "open") {
+            openSavedWork(target);
+          }
+        });
+      });
+    }
+
+    function openSavedWork(item) {
+      const img = new Image();
+      img.onload = () => {
+        state.fileName = item.title || "Работа";
+        state.originalImg = img;
+        state.originalFile = null;
+        canvas.width = img.width;
+        canvas.height = img.height;
+        state.maskCanvas.width = img.width;
+        state.maskCanvas.height = img.height;
+        state.baseMaskCanvas.width = img.width;
+        state.baseMaskCanvas.height = img.height;
+
+        const maskImg = new Image();
+        maskImg.onload = () => {
+          maskCtx.clearRect(0, 0, img.width, img.height);
+          maskCtx.drawImage(maskImg, 0, 0, img.width, img.height);
+          baseMaskCtx.clearRect(0, 0, img.width, img.height);
+          baseMaskCtx.drawImage(maskImg, 0, 0, img.width, img.height);
+          state.undoStack = [];
+          state.redoStack = [];
+          if (item.settings) Object.assign(state, item.settings);
+          syncControlsFromState();
+          showScreen("editor");
+          setStatus("Работа открыта из библиотеки", "ok");
+        };
+        maskImg.src = item.maskDataUrl || item.preview;
+      };
+      img.src = item.originalDataUrl || item.preview;
+    }
+
+    $("btnSaveLibrary").addEventListener("click", () => {
+      if (!state.originalImg) {
+        setStatus("Сначала загрузите изображение", "err");
+        return;
+      }
+      const list = loadLibrary();
+      const preview = canvas.toDataURL("image/png");
+      const originalDataUrl = state.originalImg.src;
+      const maskDataUrl = state.maskCanvas.toDataURL("image/png");
+      list.push({
+        id: String(Date.now()),
+        title: state.fileName,
+        date: new Date().toLocaleString("ru-RU"),
+        preview,
+        originalDataUrl,
+        maskDataUrl,
+        settings: {
+          bgMode: state.bgMode,
+          bgColor: state.bgColor,
+          bgBlur: state.bgBlur,
+          maskBlur: state.maskBlur,
+          edgeShift: state.edgeShift,
+          posX: state.posX,
+          posY: state.posY,
+          scale: state.scale,
+          rotate: state.rotate,
+          shadowOpacity: state.shadowOpacity,
+          shadowBlur: state.shadowBlur,
+          lightWrap: state.lightWrap,
+          temp: state.temp,
+          bright: state.bright,
+          contrast: state.contrast,
+          sat: state.sat
+        }
+      });
+      saveLibraryList(list);
+      setStatus("Сохранено в библиотеку", "ok");
+    });
+
+    // Undo / Redo for mask edits
+    function pushUndoSnapshot() {
+      state.undoStack.push(state.maskCanvas.toDataURL("image/png"));
+      if (state.undoStack.length > 25) state.undoStack.shift();
+      state.redoStack = [];
+    }
+
+    function applySnapshot(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        maskCtx.clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height);
+        maskCtx.drawImage(img, 0, 0);
+        render();
+      };
+      img.src = dataUrl;
+    }
+
+    $("btnUndo").addEventListener("click", () => {
+      if (!state.undoStack.length) return;
+      state.redoStack.push(state.maskCanvas.toDataURL("image/png"));
+      const prev = state.undoStack.pop();
+      applySnapshot(prev);
+    });
+
+    $("btnRedo").addEventListener("click", () => {
+      if (!state.redoStack.length) return;
+      state.undoStack.push(state.maskCanvas.toDataURL("image/png"));
+      const next = state.redoStack.pop();
+      applySnapshot(next);
+    });
+
+    // Load & auto-remove background
+    async function handleFileSelected(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        setStatus("Выберите файл изображения (PNG, JPG, WEBP)", "err");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const maxSide = 1600;
+          let w = img.width;
+          let h = img.height;
+          if (Math.max(w, h) > maxSide) {
+            const k = maxSide / Math.max(w, h);
+            w = Math.round(w * k);
+            h = Math.round(h * k);
+          }
+
+          const normCanvas = document.createElement("canvas");
+          normCanvas.width = w;
+          normCanvas.height = h;
+          normCanvas.getContext("2d").drawImage(img, 0, 0, w, h);
+
+          const normImg = new Image();
+          normImg.onload = async () => {
+            state.fileName = file.name.replace(/\.[^.]+$/, "");
+            state.originalImg = normImg;
+            state.originalFile = file;
+            canvas.width = w;
+            canvas.height = h;
+            state.maskCanvas.width = w;
+            state.maskCanvas.height = h;
+            state.baseMaskCanvas.width = w;
+            state.baseMaskCanvas.height = h;
+
+            // Initial full mask until AI finishes
+            maskCtx.clearRect(0, 0, w, h);
+            maskCtx.fillStyle = "#ffffff";
+            maskCtx.fillRect(0, 0, w, h);
+            baseMaskCtx.drawImage(state.maskCanvas, 0, 0);
+            state.undoStack = [];
+            state.redoStack = [];
+            resetPosition();
+
+            showScreen("editor");
+            fitToScreen();
+            render();
+            await runAiBackgroundRemoval();
+          };
+          normImg.src = normCanvas.toDataURL("image/png");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runAiBackgroundRemoval() {
+      if (!state.originalImg || state.isProcessing) return;
+      state.isProcessing = true;
+      $("btnRunAutoBg").disabled = true;
+      setStatus("Загружаю/запускаю модель удаления фона в браузере...", "info", 0);
+
+      try {
+        if (!removeBackgroundFn) {
+          const mod = await import("https://esm.sh/@imgly/background-removal");
+          removeBackgroundFn = mod.removeBackground;
+        }
+
+        const srcBlob = await new Promise((res) => {
+          const tempC = document.createElement("canvas");
+          tempC.width = state.originalImg.width;
+          tempC.height = state.originalImg.height;
+          tempC.getContext("2d").drawImage(state.originalImg, 0, 0);
+          tempC.toBlob(res, "image/png");
+        });
+
+        const resultBlob = await removeBackgroundFn(srcBlob);
+        const cutoutUrl = URL.createObjectURL(resultBlob);
+        const cutoutImg = new Image();
+        cutoutImg.onload = () => {
+          const w = state.maskCanvas.width;
+          const h = state.maskCanvas.height;
+          const tempCut = document.createElement("canvas");
+          tempCut.width = w;
+          tempCut.height = h;
+          tempCut.getContext("2d").drawImage(cutoutImg, 0, 0, w, h);
+
+          // Extract alpha into white mask
+          const cutData = tempCut.getContext("2d").getImageData(0, 0, w, h);
+          const mImgData = maskCtx.createImageData(w, h);
+          for (let i = 0; i < cutData.data.length; i += 4) {
+            const a = cutData.data[i + 3];
+            mImgData.data[i] = 255;
+            mImgData.data[i + 1] = 255;
+            mImgData.data[i + 2] = 255;
+            mImgData.data[i + 3] = a;
+          }
+          maskCtx.putImageData(mImgData, 0, 0);
+          baseMaskCtx.clearRect(0, 0, w, h);
+          baseMaskCtx.drawImage(state.maskCanvas, 0, 0);
+          URL.revokeObjectURL(cutoutUrl);
+          render();
+          setStatus("Фон удалён! Можно доработать края или сменить фон", "ok");
+        };
+        cutoutImg.src = cutoutUrl;
+      } catch (e) {
+        console.error(e);
+        setStatus("Автоудаление не сработало — воспользуйтесь ластиком и кистью", "err");
+      } finally {
+        state.isProcessing = false;
+        $("btnRunAutoBg").disabled = false;
+      }
+    }
+
+    $("btnRunAutoBg").addEventListener("click", runAiBackgroundRemoval);
+
+    function resetPosition() {
+      state.posX = 0;
+      state.posY = 0;
+      state.scale = 1;
+      state.rotate = 0;
+      $("rngScale").value = 100;
+      $("valScale").textContent = "100%";
+      $("rngRotate").value = 0;
+      $("valRotate").textContent = "0°";
+      render();
+    }
+
+    $("btnResetTransform").addEventListener("click", resetPosition);
+
+    function buildCutoutCanvas() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const cctx = c.getContext("2d");
+
+      if (!state.originalImg) return c;
+
+      cctx.save();
+      cctx.filter = `brightness(${state.bright}%) contrast(${state.contrast}%) saturate(${state.sat}%)`;
+      cctx.drawImage(state.originalImg, 0, 0, w, h);
+      cctx.restore();
+
+      if (state.temp !== 0) {
+        cctx.save();
+        cctx.globalCompositeOperation = "overlay";
+        cctx.fillStyle = state.temp > 0
+          ? `rgba(255, 165, 70, ${Math.abs(state.temp) / 140})`
+          : `rgba(80, 155, 255, ${Math.abs(state.temp) / 140})`;
+        cctx.fillRect(0, 0, w, h);
+        cctx.restore();
+      }
+
+      const maskWork = document.createElement("canvas");
+      maskWork.width = w;
+      maskWork.height = h;
+      const mctx = maskWork.getContext("2d");
+      mctx.save();
+      if (state.maskBlur > 0) {
+        mctx.filter = `blur(${state.maskBlur}px)`;
+      }
+      if (state.edgeShift !== 0) {
+        const sx = 1 + state.edgeShift / Math.max(w, 400);
+        const sy = 1 + state.edgeShift / Math.max(h, 400);
+        mctx.translate(w / 2, h / 2);
+        mctx.scale(sx, sy);
+        mctx.translate(-w / 2, -h / 2);
+      }
+      mctx.drawImage(state.maskCanvas, 0, 0);
+      mctx.restore();
+
+      cctx.save();
+      cctx.globalCompositeOperation = "destination-in";
+      cctx.drawImage(maskWork, 0, 0);
+      cctx.restore();
+
+      if (state.lightWrap > 0) {
+        cctx.save();
+        cctx.globalCompositeOperation = "screen";
+        cctx.globalAlpha = state.lightWrap * 0.45;
+        cctx.fillStyle = state.bgMode === "solid" ? state.bgColor : "#ffd8a8";
+        cctx.fillRect(0, 0, w, h);
+        cctx.globalCompositeOperation = "destination-in";
+        cctx.drawImage(maskWork, 0, 0);
+        cctx.restore();
+      }
+
+      return c;
+    }
+
+    function render() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!state.originalImg) return;
+
+      $("canvasBox").classList.toggle("no-grid", state.bgMode !== "transparent");
+
+      if (state.viewMode === "original") {
+        ctx.drawImage(state.originalImg, 0, 0, w, h);
+        return;
+      }
+
+      // Draw background
+      if (state.bgMode === "solid") {
+        ctx.save();
+        if (state.bgBlur > 0) ctx.filter = `blur(${state.bgBlur}px)`;
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      } else if (state.bgMode === "blurredOrig") {
+        ctx.save();
+        ctx.filter = `blur(${Math.max(4, state.bgBlur)}px)`;
+        ctx.drawImage(state.originalImg, -20, -20, w + 40, h + 40);
+        ctx.restore();
+      } else if (state.bgMode === "custom" && state.bgCustomImg) {
+        ctx.save();
+        if (state.bgBlur > 0) ctx.filter = `blur(${state.bgBlur}px)`;
+        ctx.drawImage(state.bgCustomImg, 0, 0, w, h);
+        ctx.restore();
+      }
+
+      const cutout = buildCutoutCanvas();
+
+      // Contact shadow under object
+      if (state.shadowOpacity > 0) {
+        ctx.save();
+        const cx = w / 2 + state.posX;
+        const cy = h * 0.84 + state.posY * 0.4;
+        const rx = w * 0.24 * state.scale;
+        const ry = h * 0.045 * state.scale;
+        if (state.shadowBlur > 0) ctx.filter = `blur(${state.shadowBlur}px)`;
+        ctx.fillStyle = `rgba(0, 0, 0, ${state.shadowOpacity * 0.75})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Math.max(10, rx), Math.max(5, ry), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw transformed cutout
+      ctx.save();
+      ctx.translate(w / 2 + state.posX, h / 2 + state.posY);
+      ctx.rotate((state.rotate * Math.PI) / 180);
+      ctx.scale(state.scale, state.scale);
+      ctx.drawImage(cutout, -w / 2, -h / 2, w, h);
+      ctx.restore();
+
+      // Split compare view
+      if (state.viewMode === "compare") {
+        const splitX = Math.round(w * state.compareX);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, splitX, h);
+        ctx.clip();
+        ctx.drawImage(state.originalImg, 0, 0, w, h);
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(splitX, 0);
+        ctx.lineTo(splitX, h);
+        ctx.stroke();
+
+        ctx.fillStyle = "#6c8cff";
+        ctx.beginPath();
+        ctx.arc(splitX, h / 2, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("↔", splitX, h / 2);
+        ctx.restore();
+      }
+    }
+
+    // Canvas pointer interactions
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      return { x, y };
+    }
+
+    function paintBrush(fromPt, toPt) {
+      const mctx = maskCtx;
+      mctx.save();
+      const radius = state.brushSize / 2;
+      const softRatio = state.brushSoft / 100;
+      const innerR = Math.max(0.5, radius * (1 - softRatio));
+
+      if (state.tool === "erase") {
+        mctx.globalCompositeOperation = "destination-out";
+      } else {
+        mctx.globalCompositeOperation = "source-over";
+      }
+
+      const steps = Math.max(1, Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y) / 4);
+      for (let i = 0; i <= steps; i++) {
+        const px = fromPt.x + ((toPt.x - fromPt.x) * i) / steps;
+        const py = fromPt.y + ((toPt.y - fromPt.y) * i) / steps;
+
+        const grad = mctx.createRadialGradient(px, py, innerR, px, py, radius);
+        if (state.tool === "erase") {
+          grad.addColorStop(0, "rgba(0,0,0,1)");
+          grad.addColorStop(1, "rgba(0,0,0,0)");
+        } else {
+          grad.addColorStop(0, "rgba(255,255,255,1)");
+          grad.addColorStop(1, "rgba(255,255,255,0)");
+        }
+        mctx.fillStyle = grad;
+        mctx.beginPath();
+        mctx.arc(px, py, radius, 0, Math.PI * 2);
+        mctx.fill();
+      }
+      mctx.restore();
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!state.originalImg) return;
+      const pt = getCanvasCoords(e);
+
+      if (state.viewMode === "compare") {
+        state.isScrubbingCompare = true;
+        state.compareX = Math.max(0.05, Math.min(0.95, pt.x / canvas.width));
+        render();
+        return;
+      }
+
+      if (state.tool === "erase" || state.tool === "restore") {
+        pushUndoSnapshot();
+        state.isPainting = true;
+        state.lastPoint = pt;
+        paintBrush(pt, pt);
+        render();
+      } else {
+        state.isDraggingObj = true;
+        state.dragStart = { x: e.clientX, y: e.clientY };
+        state.objStart = { x: state.posX, y: state.posY };
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (state.isScrubbingCompare) {
+        const pt = getCanvasCoords(e);
+        state.compareX = Math.max(0.05, Math.min(0.95, pt.x / canvas.width));
+        render();
+        return;
+      }
+      if (state.isPainting && state.lastPoint) {
+        const pt = getCanvasCoords(e);
+        paintBrush(state.lastPoint, pt);
+        state.lastPoint = pt;
+        render();
+        return;
+      }
+      if (state.isDraggingObj) {
+        const dx = (e.clientX - state.dragStart.x) / state.zoom;
+        const dy = (e.clientY - state.dragStart.y) / state.zoom;
+        state.posX = state.objStart.x + dx;
+        state.posY = state.objStart.y + dy;
+        render();
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      state.isDraggingObj = false;
+      state.isPainting = false;
+      state.isScrubbingCompare = false;
+      state.lastPoint = null;
+    });
+
+    // Zoom
+    function applyZoom() {
+      $("zoomLabel").textContent = `${Math.round(state.zoom * 100)}%`;
+      canvas.style.width = `${Math.round(canvas.width * state.zoom)}px`;
+      canvas.style.height = `${Math.round(canvas.height * state.zoom)}px`;
+    }
+
+    function fitToScreen() {
+      const wrap = $("canvasStageWrap");
+      if (!wrap || !canvas.width) return;
+      const availW = Math.max(240, wrap.clientWidth - 48);
+      const availH = Math.max(200, wrap.clientHeight - 48);
+      state.zoom = Math.min(1, availW / canvas.width, availH / canvas.height);
+      applyZoom();
+    }
+
+    $("zoomIn").addEventListener("click", () => {
+      state.zoom = Math.min(3, +(state.zoom + 0.15).toFixed(2));
+      applyZoom();
+    });
+    $("zoomOut").addEventListener("click", () => {
+      state.zoom = Math.max(0.2, +(state.zoom - 0.15).toFixed(2));
+      applyZoom();
+    });
+    $("zoomFit").addEventListener("click", fitToScreen);
+
+    // View mode buttons
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      $("viewResult").classList.toggle("active", mode === "result");
+      $("viewCompare").classList.toggle("active", mode === "compare");
+      $("viewOriginal").classList.toggle("active", mode === "original");
+      render();
+    }
+    $("viewResult").addEventListener("click", () => setViewMode("result"));
+    $("viewCompare").addEventListener("click", () => setViewMode("compare"));
+    $("viewOriginal").addEventListener("click", () => setViewMode("original"));
+
+    // Tools
+    function setTool(t) {
+      state.tool = t;
+      $("toolNone").classList.toggle("active", t === "move");
+      $("toolErase").classList.toggle("active", t === "erase");
+      $("toolRestore").classList.toggle("active", t === "restore");
+    }
+    $("toolNone").addEventListener("click", () => setTool("move"));
+    $("toolErase").addEventListener("click", () => setTool("erase"));
+    $("toolRestore").addEventListener("click", () => setTool("restore"));
+
+    $("btnClearMaskEdit").addEventListener("click", () => {
+      pushUndoSnapshot();
+      maskCtx.clearRect(0, 0, state.maskCanvas.width, state.maskCanvas.height);
+      maskCtx.drawImage(state.baseMaskCanvas, 0, 0);
+      render();
+      setStatus("Ручные правки маски сброшены", "ok");
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+      });
+    });
+
+    // Sliders & background controls
+    function bindRange(id, labelId, key, suffix = "", factor = 1) {
+      $(id).addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        state[key] = v / factor;
+        $(labelId).textContent = `${v}${suffix}`;
+        render();
+      });
+    }
+
+    bindRange("rngMaskBlur", "valMaskBlur", "maskBlur", "px");
+    bindRange("rngEdgeShift", "valEdgeShift", "edgeShift", "px");
+    bindRange("rngBrushSize", "valBrushSize", "brushSize", "px");
+    bindRange("rngBrushSoft", "valBrushSoft", "brushSoft", "%");
+    bindRange("rngBgBlur", "valBgBlur", "bgBlur", "px");
+    bindRange("rngScale", "valScale", "scale", "%", 100);
+    bindRange("rngRotate", "valRotate", "rotate", "°");
+    bindRange("rngShadowOpacity", "valShadowOpacity", "shadowOpacity", "%", 100);
+    bindRange("rngShadowBlur", "valShadowBlur", "shadowBlur", "px");
+    bindRange("rngLightWrap", "valLightWrap", "lightWrap", "%", 100);
+    bindRange("rngTemp", "valTemp", "temp", "");
+    bindRange("rngBright", "valBright", "bright", "%");
+    bindRange("rngContrast", "valContrast", "contrast", "%");
+    bindRange("rngSat", "valSat", "sat", "%");
+
+    function setBgMode(mode) {
+      state.bgMode = mode;
+      $("bgTransparent").classList.toggle("active", mode === "transparent");
+      $("bgBlurredOrig").classList.toggle("active", mode === "blurredOrig");
+      $("bgSolid").classList.toggle("active", mode === "solid");
+      $("bgCustomImg").classList.toggle("active", mode === "custom");
+      render();
+    }
+
+    $("bgTransparent").addEventListener("click", () => setBgMode("transparent"));
+    $("bgBlurredOrig").addEventListener("click", () => setBgMode("blurredOrig"));
+    $("bgSolid").addEventListener("click", () => setBgMode("solid"));
+    $("bgCustomImg").addEventListener("click", () => $("bgImageInput").click());
+
+    $("bgImageInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.bgCustomImg = img;
+          setBgMode("custom");
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+      e.target.value = "";
+    });
+
+    document.querySelectorAll(".swatch").forEach((sw) => {
+      sw.addEventListener("click", () => {
+        state.bgColor = sw.dataset.color;
+        setBgMode("solid");
+      });
+    });
+
+    function syncControlsFromState() {
+      $("rngMaskBlur").value = state.maskBlur;
+      $("valMaskBlur").textContent = `${state.maskBlur}px`;
+      $("rngEdgeShift").value = state.edgeShift;
+      $("valEdgeShift").textContent = `${state.edgeShift}px`;
+      $("rngBgBlur").value = state.bgBlur;
+      $("valBgBlur").textContent = `${state.bgBlur}px`;
+      $("rngScale").value = Math.round(state.scale * 100);
+      $("valScale").textContent = `${Math.round(state.scale * 100)}%`;
+      $("rngRotate").value = state.rotate;
+      $("valRotate").textContent = `${state.rotate}°`;
+      $("rngShadowOpacity").value = Math.round(state.shadowOpacity * 100);
+      $("valShadowOpacity").textContent = `${Math.round(state.shadowOpacity * 100)}%`;
+      $("rngShadowBlur").value = state.shadowBlur;
+      $("valShadowBlur").textContent = `${state.shadowBlur}px`;
+      $("rngLightWrap").value = Math.round(state.lightWrap * 100);
+      $("valLightWrap").textContent = `${Math.round(state.lightWrap * 100)}%`;
+      $("rngTemp").value = state.temp;
+      $("valTemp").textContent = `${state.temp}`;
+      $("rngBright").value = state.bright;
+      $("valBright").textContent = `${state.bright}%`;
+      $("rngContrast").value = state.contrast;
+      $("valContrast").textContent = `${state.contrast}%`;
+      $("rngSat").value = state.sat;
+      $("valSat").textContent = `${state.sat}%`;
+      setBgMode(state.bgMode);
+    }
+
+    // Export modal
+    $("btnOpenExport").addEventListener("click", () => {
+      if (!state.originalImg) {
+        setStatus("Сначала загрузите изображение", "err");
+        return;
+      }
+      $("exportModal").classList.add("show");
+    });
+    $("btnCancelExport").addEventListener("click", () => $("exportModal").classList.remove("show"));
+    $("btnConfirmExport").addEventListener("click", () => {
+      const mime = $("exportFormat").value;
+      const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL(mime, 0.92);
+      a.download = `${state.fileName || "result"}.${ext}`;
+      a.click();
+      $("exportModal").classList.remove("show");
+      setStatus(`Файл .${ext} сохранён`, "ok");
+    });
+
+    // File triggers & drag-drop
+    const triggerFile = () => $("mainFileInput").click();
+    $("btnAddPhotoTop").addEventListener("click", triggerFile);
+    $("btnWelcomeUpload").addEventListener("click", triggerFile);
+    $("btnLibraryNew").addEventListener("click", triggerFile);
+    $("fabPlus").addEventListener("click", triggerFile);
+
+    $("mainFileInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (f) handleFileSelected(f);
+      e.target.value = "";
+    });
+
+    const dropZone = $("welcomeDropZone");
+    ["dragenter", "dragover"].forEach((evName) => {
+      dropZone.addEventListener(evName, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((evName) => {
+      dropZone.addEventListener(evName, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+      });
+    });
+    dropZone.addEventListener("drop", (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleFileSelected(f);
+    });
+
+    // Navigation
+    $("navWelcome").addEventListener("click", () => showScreen("welcome"));
+    $("navLibrary").addEventListener("click", () => showScreen("library"));
+    $("btnWelcomeLibrary").addEventListener("click", () => showScreen("library"));
+    $("navEditor").addEventListener("click", () => {
+      if (!state.originalImg) {
+        setStatus("Сначала выберите фото через «+ Добавить фото»", "err");
+        return;
+      }
+      showScreen("editor");
+    });
+
+    updateLibraryCount();
+  </script>
+</body>
+</html>
